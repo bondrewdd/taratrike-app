@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1087458459285",
+    "project_id": "taratrike-830bb",
+    "storage_bucket": "taratrike-830bb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1087458459285:android:c4f7a6498b7bbcdd0a259c",
+        "android_client_info": {
+          "package_name": "com.taratrike.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyATv9FepzLU_JiJQtKaagrHUui_42EltwA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
