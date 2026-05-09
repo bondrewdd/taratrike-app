@@ -4,6 +4,60 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../auth/logout_splash_screen.dart';
 import '../../utils/app_theme.dart';
 
+// ─── Design Tokens ────────────────────────────────────────────────────────────
+
+class _T {
+  // Canvas & surface
+  static const canvas = Color(0xFFF5F6F8);
+  static const surface = Color(0xFFFFFFFF);
+  static const border = Color(0xFFE8EAED);
+  static const borderStrong = Color(0xFFD1D5DB);
+
+  // Text
+  static const textPrimary = Color(0xFF0F1117);
+  static const textSecondary = Color(0xFF6B7280);
+  static const textTertiary = Color(0xFF9CA3AF);
+
+  // Accents (reuse existing)
+  static const red = AppColors.secondaryRed;
+  static const blue = AppColors.primaryBlue;
+  static const green = AppColors.success;
+  static const amber = AppColors.warning;
+  static const slate = Color(0xFF64748B);
+
+  // Type scale
+  static const TextStyle display = TextStyle(
+      fontSize: 22,
+      fontWeight: FontWeight.w700,
+      color: textPrimary,
+      letterSpacing: -0.5,
+      height: 1.2);
+  static const TextStyle heading = TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: textPrimary,
+      letterSpacing: -0.2);
+  static const TextStyle subhead =
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: textPrimary);
+  static const TextStyle label = TextStyle(
+      fontSize: 11,
+      fontWeight: FontWeight.w600,
+      color: textSecondary,
+      letterSpacing: 0.6);
+  static const TextStyle body = TextStyle(
+      fontSize: 13,
+      fontWeight: FontWeight.w400,
+      color: textSecondary,
+      height: 1.5);
+  static const TextStyle mono = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      fontFamily: 'monospace',
+      color: textSecondary);
+}
+
+// ─── Admin Dashboard ──────────────────────────────────────────────────────────
+
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({Key? key}) : super(key: key);
 
@@ -18,197 +72,67 @@ class _AdminDashboardState extends State<AdminDashboard> {
     _NavItem(icon: Icons.grid_view_rounded, label: 'Overview'),
     _NavItem(icon: Icons.shield_outlined, label: 'Verifications'),
     _NavItem(icon: Icons.people_outline, label: 'Users'),
-    _NavItem(
-        icon: Icons.two_wheeler, label: 'Drivers'), // ← tricycle/driver icon
+    _NavItem(icon: Icons.two_wheeler, label: 'Drivers'),
     _NavItem(icon: Icons.route_outlined, label: 'Trips'),
-    _NavItem(icon: Icons.tune_rounded, label: 'Settings'),
+    _NavItem(icon: Icons.tune_rounded, label: 'Fare Rate'),
     _NavItem(icon: Icons.headset_mic_outlined, label: 'Support'),
+    _NavItem(icon: Icons.campaign_rounded, label: 'Bulletin'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width > 600;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9F9),
-      body: Row(
-        children: [
-          // ── Sidebar ──────────────────────────────────────────────────
-          Container(
-            width: isWide ? 200 : 64,
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              border: Border(
-                  right: BorderSide(color: Colors.black.withOpacity(0.07))),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: isWide ? 20 : 12, vertical: 24),
-                  child: isWide
-                      ? Text('TaraTrike',
-                          style: AppTheme.brandingFont(
-                              fontSize: 20, color: AppColors.secondaryRed))
-                      : const SizedBox.shrink(),
-                ),
-                Divider(height: 1, color: Colors.black.withOpacity(0.07)),
-                const SizedBox(height: 8),
-                ...List.generate(_navItems.length, (i) {
-                  final item = _navItems[i];
-                  final selected = _selectedIndex == i;
-                  Widget tile = _buildNavTile(
-                    icon: item.icon,
-                    label: item.label,
-                    selected: selected,
-                    isWide: isWide,
-                    onTap: () => setState(() => _selectedIndex = i),
-                  );
-                  // Verifications badge
-                  if (i == 1) {
-                    return Stack(children: [
-                      tile,
-                      StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('users')
-                            .where('idVerificationStatus', isEqualTo: 'pending')
-                            .snapshots(),
-                        builder: (context, snapshot) {
-                          final count = snapshot.data?.docs.length ?? 0;
-                          if (count == 0) return const SizedBox();
-                          return Positioned(
-                            right: isWide ? 16 : 8,
-                            top: 10,
-                            child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                    color: AppColors.error,
-                                    shape: BoxShape.circle)),
-                          );
-                        },
-                      ),
-                    ]);
-                  }
-                  // Support badge
-                  if (i == 6) {
-                    return Stack(children: [
-                      tile,
-                      StreamBuilder<QuerySnapshot>(
-                        stream: FirebaseFirestore.instance
-                            .collection('support_tickets')
-                            .where('status', isEqualTo: 'open')
-                            .snapshots(),
-                        builder: (context, snapshot) {
-                          final count = snapshot.data?.docs.length ?? 0;
-                          if (count == 0) return const SizedBox();
-                          return Positioned(
-                            right: isWide ? 16 : 8,
-                            top: 10,
-                            child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: const BoxDecoration(
-                                    color: AppColors.error,
-                                    shape: BoxShape.circle)),
-                          );
-                        },
-                      ),
-                    ]);
-                  }
-                  return tile;
-                }),
-                const Spacer(),
-                Divider(height: 1, color: Colors.black.withOpacity(0.07)),
-                _buildNavTile(
-                  icon: Icons.logout_rounded,
-                  label: 'Logout',
-                  selected: false,
-                  isWide: isWide,
-                  onTap: () async {
-                    await FirebaseAuth.instance.signOut();
-                    if (context.mounted) {
-                      Navigator.of(context).pushAndRemoveUntil(
-                        MaterialPageRoute(
-                            builder: (_) => const LogoutSplashScreen()),
-                        (route) => false,
-                      );
-                    }
-                  },
-                  color: AppColors.mediumGray,
-                ),
-                const SizedBox(height: 8),
-              ],
-            ),
+      backgroundColor: _T.canvas,
+      appBar: AppBar(
+        backgroundColor: _T.surface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: const IconThemeData(color: _T.textPrimary),
+        title: Row(children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('TaraTrike Admin',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: _T.textPrimary,
+                    fontFamily: AppTheme.brandingFont(fontSize: 13).fontFamily,
+                    letterSpacing: -0.2,
+                  )),
+              Text(_navItems[_selectedIndex].label,
+                  style: const TextStyle(
+                      fontSize: 11,
+                      color: _T.textSecondary,
+                      fontWeight: FontWeight.w400)),
+            ],
           ),
-
-          // ── Main content ──────────────────────────────────────────────
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  color: AppColors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
-                  child: Row(children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('TaraTrike Admin',
-                            style: AppTheme.brandingFont(
-                                fontSize: 20, color: AppColors.secondaryRed)),
-                        Text(_navItems[_selectedIndex].label,
-                            style: const TextStyle(
-                                fontSize: 12, color: AppColors.mediumGray)),
-                      ],
-                    ),
-                  ]),
-                ),
-                Divider(height: 1, color: Colors.black.withOpacity(0.07)),
-                Expanded(child: _buildContent()),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavTile(
-      {required IconData icon,
-      required String label,
-      required bool selected,
-      required bool isWide,
-      required VoidCallback onTap,
-      Color? color}) {
-    final fg =
-        color ?? (selected ? AppColors.secondaryRed : AppColors.mediumGray);
-    final bg = selected
-        ? AppColors.secondaryRed.withOpacity(0.06)
-        : Colors.transparent;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-        padding:
-            EdgeInsets.symmetric(horizontal: isWide ? 12 : 8, vertical: 10),
-        decoration:
-            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-        child: Row(children: [
-          Icon(icon, size: 20, color: fg),
-          if (isWide) ...[
-            const SizedBox(width: 10),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                    color: fg)),
-          ],
         ]),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: _T.border),
+        ),
       ),
+      drawer: _AppDrawer(
+        items: _navItems,
+        selectedIndex: _selectedIndex,
+        onSelect: (i) {
+          setState(() => _selectedIndex = i);
+          Navigator.pop(context);
+        },
+        onLogout: () async {
+          Navigator.pop(context);
+          await FirebaseAuth.instance.signOut();
+          if (context.mounted) {
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const LogoutSplashScreen()),
+              (route) => false,
+            );
+          }
+        },
+      ),
+      body: _buildContent(),
     );
   }
 
@@ -228,6 +152,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
         return _buildSettingsView();
       case 6:
         return _buildSupportView();
+      case 7:
+        return _buildBulletinView();
       default:
         return _buildOverviewView();
     }
@@ -237,93 +163,77 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   Widget _buildOverviewView() {
     final isWide = MediaQuery.of(context).size.width > 600;
-    final statCards = [
-      _StatCardData(
+    final stats = [
+      _StatDef(
           label: 'Total Users',
+          color: _T.blue,
           stream: FirebaseFirestore.instance.collection('users').snapshots(),
-          valueBuilder: (s) => '${s.data?.docs.length ?? 0}',
-          accent: AppColors.primaryBlue),
-      _StatCardData(
+          valueBuilder: (s) => '${s.data?.docs.length ?? 0}'),
+      _StatDef(
           label: 'Drivers',
+          color: _T.red,
           stream: FirebaseFirestore.instance.collection('drivers').snapshots(),
-          valueBuilder: (s) => '${s.data?.docs.length ?? 0}',
-          accent: AppColors.secondaryRed),
-      _StatCardData(
+          valueBuilder: (s) => '${s.data?.docs.length ?? 0}'),
+      _StatDef(
           label: 'Active Trips',
+          color: _T.amber,
           stream: FirebaseFirestore.instance.collection('trips').where('status',
               whereIn: ['pending', 'accepted', 'in_progress']).snapshots(),
-          valueBuilder: (s) => '${s.data?.docs.length ?? 0}',
-          accent: AppColors.warning),
-      _StatCardData(
-        label: 'Revenue',
-        stream: FirebaseFirestore.instance
-            .collection('trips')
-            .where('status', isEqualTo: 'completed')
-            .snapshots(),
-        valueBuilder: (s) {
-          double total = 0;
-          for (var d in s.data?.docs ?? []) {
-            total += ((d.data() as Map<String, dynamic>)['totalFare'] ?? 0.0);
-          }
-          return 'PHP ${total.toStringAsFixed(0)}';
-        },
-        accent: AppColors.success,
-      ),
+          valueBuilder: (s) => '${s.data?.docs.length ?? 0}'),
+      _StatDef(
+          label: 'Revenue',
+          color: _T.green,
+          stream: FirebaseFirestore.instance
+              .collection('trips')
+              .where('status', isEqualTo: 'completed')
+              .snapshots(),
+          valueBuilder: (s) {
+            double t = 0;
+            for (var d in s.data?.docs ?? []) {
+              t += ((d.data() as Map<String, dynamic>)['totalFare'] ?? 0.0);
+            }
+            return 'PHP ${t.toStringAsFixed(0)}';
+          }),
     ];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Stat row
           if (isWide)
             Row(
-                children: statCards
-                    .map((d) => Expanded(
+              children: stats
+                  .asMap()
+                  .entries
+                  .map((e) => Expanded(
                         child: Padding(
-                            padding: EdgeInsets.only(
-                                right: d == statCards.last ? 0 : 16),
-                            child: _StatCard(
-                                label: d.label,
-                                stream: d.stream,
-                                valueBuilder: d.valueBuilder,
-                                accent: d.accent))))
-                    .toList())
+                          padding: EdgeInsets.only(
+                              right: e.key < stats.length - 1 ? 14 : 0),
+                          child: _StatCard(def: e.value),
+                        ),
+                      ))
+                  .toList(),
+            )
           else
             Column(children: [
               Row(children: [
-                Expanded(
-                    child: _StatCard(
-                        label: statCards[0].label,
-                        stream: statCards[0].stream,
-                        valueBuilder: statCards[0].valueBuilder,
-                        accent: statCards[0].accent)),
+                Expanded(child: _StatCard(def: stats[0])),
                 const SizedBox(width: 12),
-                Expanded(
-                    child: _StatCard(
-                        label: statCards[1].label,
-                        stream: statCards[1].stream,
-                        valueBuilder: statCards[1].valueBuilder,
-                        accent: statCards[1].accent)),
+                Expanded(child: _StatCard(def: stats[1])),
               ]),
               const SizedBox(height: 12),
               Row(children: [
-                Expanded(
-                    child: _StatCard(
-                        label: statCards[2].label,
-                        stream: statCards[2].stream,
-                        valueBuilder: statCards[2].valueBuilder,
-                        accent: statCards[2].accent)),
+                Expanded(child: _StatCard(def: stats[2])),
                 const SizedBox(width: 12),
-                Expanded(
-                    child: _StatCard(
-                        label: statCards[3].label,
-                        stream: statCards[3].stream,
-                        valueBuilder: statCards[3].valueBuilder,
-                        accent: statCards[3].accent)),
+                Expanded(child: _StatCard(def: stats[3])),
               ]),
             ]),
+
           const SizedBox(height: 20),
+
+          // Pending alert
           StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance
                 .collection('users')
@@ -335,18 +245,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 20),
                 child: _AlertBanner(
-                    message:
-                        '$count ID verification${count > 1 ? 's' : ''} pending review',
-                    onTap: () => setState(() => _selectedIndex = 1)),
+                  message:
+                      '$count ID verification${count > 1 ? 's' : ''} awaiting review',
+                  onTap: () => setState(() => _selectedIndex = 1),
+                ),
               );
             },
           ),
-          const Text('Recent Trips',
-              style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.darkGray)),
-          const SizedBox(height: 12),
+
+          _SectionHeader('Recent Trips'),
+          const SizedBox(height: 10),
           StreamBuilder<QuerySnapshot>(
             stream: FirebaseFirestore.instance
                 .collection('trips')
@@ -354,15 +262,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 .limit(8)
                 .snapshots(),
             builder: (context, snapshot) {
-              if (!snapshot.hasData)
-                return const Center(child: CircularProgressIndicator());
-              return _MinimalTable(
+              if (!snapshot.hasData) return const _Loader();
+              return _CleanTable(
                 headers: const ['Route', 'Fare', 'Status'],
                 rows: snapshot.data!.docs.map((doc) {
                   final t = doc.data() as Map<String, dynamic>;
                   return <String>[
                     '${t['pickupLocation']?['name'] ?? '—'} → ${t['dropoffLocation']?['name'] ?? '—'}',
-                    'PHP ${(t['totalFare'] as num?)?.toStringAsFixed(2) ?? '0.00'}',
+                    '₱${(t['totalFare'] as num?)?.toStringAsFixed(2) ?? '0.00'}',
                     (t['status'] ?? 'unknown') as String,
                   ];
                 }).toList(),
@@ -381,21 +288,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return DefaultTabController(
       length: 3,
       child: Column(children: [
-        Container(
-          color: AppColors.white,
-          child: const TabBar(
-            labelColor: AppColors.secondaryRed,
-            unselectedLabelColor: AppColors.mediumGray,
-            indicatorColor: AppColors.secondaryRed,
-            indicatorWeight: 2,
-            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            tabs: [
-              Tab(text: 'Pending'),
-              Tab(text: 'Verified'),
-              Tab(text: 'Rejected')
-            ],
-          ),
-        ),
+        _TabBar(tabs: const ['Pending', 'Verified', 'Rejected']),
         Expanded(
             child: TabBarView(children: [
           _buildVerificationList('pending'),
@@ -414,24 +307,22 @@ class _AdminDashboardState extends State<AdminDashboard> {
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting)
-          return const Center(child: CircularProgressIndicator());
+          return const _Loader();
         if (!snapshot.hasData || snapshot.data!.docs.isEmpty)
-          return Center(
-              child: Text('No $status verifications',
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.mediumGray)));
+          return _EmptyState('No $status verifications');
         return ListView.separated(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
           itemCount: snapshot.data!.docs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
             final doc = snapshot.data!.docs[index];
             return _VerificationCard(
-                userId: doc.id,
-                user: doc.data() as Map<String, dynamic>,
-                status: status,
-                onVerify: _verifyUser,
-                onShowImage: _showFullImage);
+              userId: doc.id,
+              user: doc.data() as Map<String, dynamic>,
+              status: status,
+              onVerify: _verifyUser,
+              onShowImage: _showFullImage,
+            );
           },
         );
       },
@@ -442,34 +333,22 @@ class _AdminDashboardState extends State<AdminDashboard> {
     showDialog(
       context: context,
       builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
             child: Row(children: [
-              const Text('ID Photo',
-                  style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.darkGray)),
+              Text('ID Photo', style: _T.heading),
               const Spacer(),
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                        color: const Color(0xFFF3F3F3),
-                        borderRadius: BorderRadius.circular(8)),
-                    child: const Icon(Icons.close,
-                        size: 16, color: AppColors.mediumGray)),
-              ),
+              _IconBtn(icon: Icons.close, onTap: () => Navigator.pop(context)),
             ]),
           ),
-          Divider(height: 1, color: Colors.black.withOpacity(0.07)),
+          const Divider(height: 1, color: _T.border),
           ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(bottom: Radius.circular(16)),
-              child: InteractiveViewer(child: Image.network(imageUrl))),
+            borderRadius:
+                const BorderRadius.vertical(bottom: Radius.circular(12)),
+            child: InteractiveViewer(child: Image.network(imageUrl)),
+          ),
         ]),
       ),
     );
@@ -483,21 +362,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
         'idVerifiedAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(approved
-              ? 'Approved — discount activated'
-              : 'Rejected — no discount applied'),
-          backgroundColor: approved ? AppColors.success : AppColors.error,
-          behavior: SnackBarBehavior.floating,
-        ));
-      }
-    } catch (e) {
       if (mounted)
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: AppColors.error,
-            behavior: SnackBarBehavior.floating));
+        _toast(approved ? 'Approved — discount activated' : 'Rejected',
+            approved ? _T.green : _T.red);
+    } catch (e) {
+      if (mounted) _toast('Error: $e', _T.red);
     }
   }
 
@@ -507,13 +376,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection('users').snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData)
-          return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData) return const _Loader();
         final docs = snapshot.data!.docs;
         return ListView.separated(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
           itemCount: docs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final user = docs[index].data() as Map<String, dynamic>;
             final userId = docs[index].id;
@@ -521,112 +389,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 user['idVerificationStatus'] as String? ?? 'not_required';
             final isBanned = user['isBanned'] ?? false;
             final isActive = user['isActive'] ?? true;
-            return Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: isBanned
-                          ? AppColors.error.withOpacity(0.35)
-                          : Colors.black.withOpacity(0.06))),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      _Avatar(name: user['fullName'] ?? 'U'),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(user['fullName'] ?? 'Unknown',
-                                style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.darkGray),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                            Text(user['email'] ?? '',
-                                style: const TextStyle(
-                                    fontSize: 12, color: AppColors.mediumGray),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                          ])),
-                      _VerBadge(status: verStatus),
-                      const SizedBox(width: 8),
-                      _TypeChip(
-                          type: user['userType']?.toString() ?? 'regular'),
-                    ]),
-                    const SizedBox(height: 12),
-                    Divider(height: 1, color: Colors.black.withOpacity(0.06)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          if (isBanned)
-                            const _StatusBadge(
-                                label: 'Banned', color: AppColors.error),
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text(isActive ? 'Active' : 'Inactive',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: isActive
-                                        ? AppColors.success
-                                        : AppColors.mediumGray)),
-                            const SizedBox(width: 4),
-                            Switch(
-                                value: isActive,
-                                activeColor: AppColors.success,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                onChanged: isBanned
-                                    ? null
-                                    : (v) => _toggleUserStatus(userId, v)),
-                          ]),
-                          GestureDetector(
-                            onTap: () => _confirmBanUser(userId,
-                                user['fullName'] ?? 'this user', isBanned),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                  color: isBanned
-                                      ? AppColors.mediumGray.withOpacity(0.08)
-                                      : AppColors.error.withOpacity(0.06),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                      color: isBanned
-                                          ? AppColors.mediumGray
-                                              .withOpacity(0.4)
-                                          : AppColors.error.withOpacity(0.4))),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                        isBanned
-                                            ? Icons.lock_open_outlined
-                                            : Icons.block_outlined,
-                                        size: 13,
-                                        color: isBanned
-                                            ? AppColors.mediumGray
-                                            : AppColors.error),
-                                    const SizedBox(width: 5),
-                                    Text(isBanned ? 'Unban' : 'Ban',
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: isBanned
-                                                ? AppColors.mediumGray
-                                                : AppColors.error)),
-                                  ]),
-                            ),
-                          ),
-                        ]),
-                  ]),
+            return _PersonRow(
+              name: user['fullName'] ?? 'Unknown',
+              sub: user['email'] ?? '',
+              tag: user['userType']?.toString() ?? 'regular',
+              verStatus: verStatus,
+              isBanned: isBanned,
+              isActive: isActive,
+              onToggleActive:
+                  isBanned ? null : (v) => _toggleUserStatus(userId, v),
+              onBan: () => _confirmBanUser(
+                  userId, user['fullName'] ?? 'this user', isBanned),
             );
           },
         );
@@ -640,131 +413,28 @@ class _AdminDashboardState extends State<AdminDashboard> {
     return StreamBuilder<QuerySnapshot>(
       stream: FirebaseFirestore.instance.collection('drivers').snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData)
-          return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData) return const _Loader();
         final docs = snapshot.data!.docs;
         return ListView.separated(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
           itemCount: docs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          separatorBuilder: (_, __) => const SizedBox(height: 8),
           itemBuilder: (context, index) {
             final driver = docs[index].data() as Map<String, dynamic>;
             final driverId = docs[index].id;
             final approved = driver['isApproved'] ?? false;
             final isBanned = driver['isBanned'] ?? false;
             final isActive = driver['isActive'] ?? true;
-            return Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                      color: isBanned
-                          ? AppColors.error.withOpacity(0.35)
-                          : Colors.black.withOpacity(0.06))),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(children: [
-                      _Avatar(
-                          name: driver['fullName'] ?? 'D',
-                          color: AppColors.secondaryRed),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(driver['fullName'] ?? 'Unknown',
-                                style: const TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.darkGray),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                            Text(
-                                '${driver['plateNumber'] ?? '—'}  ·  ⭐ ${driver['rating'] ?? 5.0}  ·  ${driver['totalTrips'] ?? 0} trips',
-                                style: const TextStyle(
-                                    fontSize: 12, color: AppColors.mediumGray),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis),
-                          ])),
-                      if (!approved)
-                        _ActionButton(
-                            label: 'Approve',
-                            color: AppColors.success,
-                            onTap: () => _approveDriver(driverId))
-                      else
-                        const _TypeChip(type: 'approved'),
-                    ]),
-                    const SizedBox(height: 12),
-                    Divider(height: 1, color: Colors.black.withOpacity(0.06)),
-                    const SizedBox(height: 10),
-                    Wrap(
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          if (isBanned)
-                            const _StatusBadge(
-                                label: 'Banned', color: AppColors.error),
-                          Row(mainAxisSize: MainAxisSize.min, children: [
-                            Text(isActive ? 'Active' : 'Inactive',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: isActive
-                                        ? AppColors.success
-                                        : AppColors.mediumGray)),
-                            const SizedBox(width: 4),
-                            Switch(
-                                value: isActive,
-                                activeColor: AppColors.success,
-                                materialTapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                onChanged: isBanned
-                                    ? null
-                                    : (v) => _toggleDriverStatus(driverId, v)),
-                          ]),
-                          GestureDetector(
-                            onTap: () => _confirmBanDriver(driverId,
-                                driver['fullName'] ?? 'this driver', isBanned),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 7),
-                              decoration: BoxDecoration(
-                                  color: isBanned
-                                      ? AppColors.mediumGray.withOpacity(0.08)
-                                      : AppColors.error.withOpacity(0.06),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                      color: isBanned
-                                          ? AppColors.mediumGray
-                                              .withOpacity(0.4)
-                                          : AppColors.error.withOpacity(0.4))),
-                              child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                        isBanned
-                                            ? Icons.lock_open_outlined
-                                            : Icons.block_outlined,
-                                        size: 13,
-                                        color: isBanned
-                                            ? AppColors.mediumGray
-                                            : AppColors.error),
-                                    const SizedBox(width: 5),
-                                    Text(isBanned ? 'Unban' : 'Ban',
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w600,
-                                            color: isBanned
-                                                ? AppColors.mediumGray
-                                                : AppColors.error)),
-                                  ]),
-                            ),
-                          ),
-                        ]),
-                  ]),
+            return _DriverRow(
+              driver: driver,
+              approved: approved,
+              isBanned: isBanned,
+              isActive: isActive,
+              onApprove: () => _approveDriver(driverId),
+              onToggleActive:
+                  isBanned ? null : (v) => _toggleDriverStatus(driverId, v),
+              onBan: () => _confirmBanDriver(
+                  driverId, driver['fullName'] ?? 'this driver', isBanned),
             );
           },
         );
@@ -782,57 +452,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
           .limit(100)
           .snapshots(),
       builder: (context, snapshot) {
-        if (!snapshot.hasData)
-          return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData) return const _Loader();
         return ListView.separated(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
           itemCount: snapshot.data!.docs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 8),
+          separatorBuilder: (_, __) => const SizedBox(height: 6),
           itemBuilder: (context, index) {
             final trip =
                 snapshot.data!.docs[index].data() as Map<String, dynamic>;
             final tripId = snapshot.data!.docs[index].id;
-            return Container(
-              decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.black.withOpacity(0.06))),
-              child: ExpansionTile(
-                tilePadding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                shape: const Border(),
-                leading: _TripStatusDot(status: trip['status']),
-                title: Text(
-                    '${trip['pickupLocation']?['name'] ?? '—'} → ${trip['dropoffLocation']?['name'] ?? '—'}',
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.darkGray)),
-                subtitle: Text(
-                    '${trip['status'] ?? '—'}  ·  PHP ${(trip['totalFare'] as num?)?.toStringAsFixed(2) ?? '0.00'}',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.mediumGray)),
-                children: [
-                  Divider(height: 1, color: Colors.black.withOpacity(0.06)),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _InfoRow('Trip ID', tripId),
-                          _InfoRow('Distance',
-                              '${(trip['distance'] as num?)?.toStringAsFixed(2) ?? '—'} km'),
-                          _InfoRow('Duration',
-                              '${trip['estimatedDuration'] ?? '—'} mins'),
-                          if (trip['userId'] != null)
-                            _InfoRow('User ID', trip['userId']),
-                          if (trip['driverId'] != null)
-                            _InfoRow('Driver ID', trip['driverId']),
-                        ]),
-                  ),
-                ],
-              ),
-            );
+            return _TripRow(trip: trip, tripId: tripId);
           },
         );
       },
@@ -858,23 +487,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // ── Support Tickets ───────────────────────────────────────────────────────
+  // ── Support ───────────────────────────────────────────────────────────────
 
   Widget _buildSupportView() {
     return DefaultTabController(
       length: 2,
       child: Column(children: [
-        Container(
-          color: AppColors.white,
-          child: const TabBar(
-            labelColor: AppColors.secondaryRed,
-            unselectedLabelColor: AppColors.mediumGray,
-            indicatorColor: AppColors.secondaryRed,
-            indicatorWeight: 2,
-            labelStyle: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-            tabs: [Tab(text: 'Open'), Tab(text: 'Resolved')],
-          ),
-        ),
+        _TabBar(tabs: const ['Open', 'Resolved']),
         Expanded(
             child: TabBarView(children: [
           _buildTicketList('open'),
@@ -892,43 +511,22 @@ class _AdminDashboardState extends State<AdminDashboard> {
           .snapshots(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting)
-          return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.error_outline,
-                    color: AppColors.error, size: 32),
-                const SizedBox(height: 8),
-                Text('Error: ${snapshot.error}',
-                    style:
-                        const TextStyle(fontSize: 12, color: AppColors.error),
-                    textAlign: TextAlign.center),
-              ],
-            ),
-          );
-        }
-        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-          return Center(
-              child: Text('No $status tickets',
-                  style: const TextStyle(
-                      fontSize: 13, color: AppColors.mediumGray)));
-        }
-
-        // Sort by createdAt in Dart to avoid needing a Firestore composite index
+          return const _Loader();
+        if (snapshot.hasError)
+          return _EmptyState('Error: ${snapshot.error}', isError: true);
+        if (!snapshot.hasData || snapshot.data!.docs.isEmpty)
+          return _EmptyState('No $status tickets');
         final docs = snapshot.data!.docs.toList();
         docs.sort((a, b) {
-          final aTime = (a.data() as Map<String, dynamic>)['createdAt'];
-          final bTime = (b.data() as Map<String, dynamic>)['createdAt'];
-          if (aTime == null || bTime == null) return 0;
-          return (bTime as Timestamp).compareTo(aTime as Timestamp);
+          final aT = (a.data() as Map<String, dynamic>)['createdAt'];
+          final bT = (b.data() as Map<String, dynamic>)['createdAt'];
+          if (aT == null || bT == null) return 0;
+          return (bT as Timestamp).compareTo(aT as Timestamp);
         });
-
         return ListView.separated(
-          padding: const EdgeInsets.all(28),
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 28),
           itemCount: docs.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 12),
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
           itemBuilder: (context, index) {
             final doc = docs[index];
             return _SupportTicketCard(
@@ -950,16 +548,98 @@ class _AdminDashboardState extends State<AdminDashboard> {
       'status': 'resolved',
       'resolvedAt': FieldValue.serverTimestamp(),
     });
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Ticket marked as resolved'),
-        backgroundColor: AppColors.success,
-        behavior: SnackBarBehavior.floating,
-      ));
-    }
+    if (mounted) _toast('Ticket marked as resolved', _T.green);
+  }
+
+  // ── Bulletin ──────────────────────────────────────────────────────────────
+
+  Widget _buildBulletinView() {
+    final titleController = TextEditingController();
+    final bodyController = TextEditingController();
+
+    return FutureBuilder<DocumentSnapshot>(
+      future: FirebaseFirestore.instance
+          .collection('announcements')
+          .doc('bulletin')
+          .get(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting)
+          return const _Loader();
+        if (snapshot.hasData && snapshot.data!.exists) {
+          final data = snapshot.data!.data() as Map<String, dynamic>;
+          titleController.text = data['title'] ?? '';
+          bodyController.text = data['body'] ?? '';
+        }
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _SectionHeader('Bulletin Board'),
+              const SizedBox(height: 4),
+              Text('Appears as the first slide in the driver app carousel.',
+                  style: _T.body),
+              const SizedBox(height: 20),
+              _Surface(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _FieldLabel('Title'),
+                    const SizedBox(height: 6),
+                    _CleanField(
+                        controller: titleController,
+                        hint: 'e.g. System Maintenance'),
+                    const SizedBox(height: 16),
+                    _FieldLabel('Message'),
+                    const SizedBox(height: 6),
+                    _CleanField(
+                        controller: bodyController,
+                        hint: 'Type your announcement…',
+                        maxLines: 4),
+                    const SizedBox(height: 20),
+                    _PrimaryBtn(
+                      label: 'Save Bulletin',
+                      onTap: () async {
+                        final title = titleController.text.trim();
+                        final body = bodyController.text.trim();
+                        if (title.isEmpty || body.isEmpty) {
+                          _toast('Please fill in both fields.', _T.amber);
+                          return;
+                        }
+                        await FirebaseFirestore.instance
+                            .collection('announcements')
+                            .doc('bulletin')
+                            .set({
+                          'title': title,
+                          'body': body,
+                          'updatedAt': FieldValue.serverTimestamp(),
+                        });
+                        if (mounted) _toast('Bulletin updated.', _T.green);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   // ── Helpers ───────────────────────────────────────────────────────────────
+
+  void _toast(String msg, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(msg,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+      backgroundColor: color,
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      margin: const EdgeInsets.all(16),
+      duration: const Duration(seconds: 2),
+    ));
+  }
 
   Future<void> _toggleUserStatus(String userId, bool isActive) async {
     await FirebaseFirestore.instance.collection('users').doc(userId).update(
@@ -974,11 +654,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
   Future<void> _approveDriver(String driverId) async {
     await FirebaseFirestore.instance.collection('drivers').doc(driverId).update(
         {'isApproved': true, 'updatedAt': FieldValue.serverTimestamp()});
-    if (mounted)
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Driver approved'),
-          backgroundColor: AppColors.success,
-          behavior: SnackBarBehavior.floating));
+    if (mounted) _toast('Driver approved', _T.green);
   }
 
   Future<void> _confirmBanUser(
@@ -988,14 +664,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
     await FirebaseFirestore.instance.collection('users').doc(userId).update({
       'isBanned': !isBanned,
       'isActive': isBanned ? true : false,
-      'updatedAt': FieldValue.serverTimestamp()
+      'updatedAt': FieldValue.serverTimestamp(),
     });
     if (mounted)
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-              isBanned ? '$name has been unbanned' : '$name has been banned'),
-          backgroundColor: isBanned ? AppColors.success : AppColors.error,
-          behavior: SnackBarBehavior.floating));
+      _toast(isBanned ? '$name unbanned' : '$name banned',
+          isBanned ? _T.green : _T.red);
   }
 
   Future<void> _confirmBanDriver(
@@ -1008,41 +681,35 @@ class _AdminDashboardState extends State<AdminDashboard> {
         .update({
       'isBanned': !isBanned,
       'isActive': isBanned ? true : false,
-      'updatedAt': FieldValue.serverTimestamp()
+      'updatedAt': FieldValue.serverTimestamp(),
     });
     if (mounted)
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-              isBanned ? '$name has been unbanned' : '$name has been banned'),
-          backgroundColor: isBanned ? AppColors.success : AppColors.error,
-          behavior: SnackBarBehavior.floating));
+      _toast(isBanned ? '$name unbanned' : '$name banned',
+          isBanned ? _T.green : _T.red);
   }
 
   Future<bool?> _showBanDialog(String name, bool isBanned) {
     return showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: _T.surface,
         title: Text(isBanned ? 'Unban $name?' : 'Ban $name?',
-            style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.darkGray)),
+            style: _T.heading.copyWith(fontSize: 16)),
         content: Text(
             isBanned
-                ? 'This will restore their access to the app.'
-                : 'This will block their access to the app immediately.',
-            style: const TextStyle(fontSize: 13, color: AppColors.mediumGray)),
+                ? 'This will restore their access.'
+                : 'This will block their access immediately.',
+            style: _T.body),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Cancel',
-                  style: TextStyle(color: AppColors.mediumGray))),
+              child: Text('Cancel', style: TextStyle(color: _T.textSecondary))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
               child: Text(isBanned ? 'Unban' : 'Ban',
                   style: TextStyle(
-                      color: isBanned ? AppColors.success : AppColors.error,
+                      color: isBanned ? _T.green : _T.red,
                       fontWeight: FontWeight.w700))),
         ],
       ),
@@ -1050,11 +717,726 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 }
 
-// ─── Settings Form ────────────────────────────────────────────────────────
+// ─── App Drawer ───────────────────────────────────────────────────────────────
+
+class _AppDrawer extends StatelessWidget {
+  final List<_NavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onLogout;
+
+  const _AppDrawer({
+    required this.items,
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.onLogout,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      backgroundColor: _T.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      child: Column(
+        children: [
+          // Header
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(20, 52, 20, 18),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: _T.border)),
+            ),
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('TaraTrike',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: _T.textPrimary,
+                    fontFamily: AppTheme.brandingFont(fontSize: 15).fontFamily,
+                    letterSpacing: -0.3,
+                  )),
+              const Text('Admin Panel',
+                  style: TextStyle(fontSize: 11, color: _T.textSecondary)),
+            ]),
+          ),
+
+          const SizedBox(height: 8),
+
+          // Nav items
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              children: List.generate(items.length, (i) {
+                final item = items[i];
+                Widget tile = _DrawerTile(
+                  icon: item.icon,
+                  label: item.label,
+                  selected: selectedIndex == i,
+                  onTap: () => onSelect(i),
+                );
+
+                // Verifications badge
+                if (i == 1) {
+                  return Stack(children: [
+                    tile,
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('users')
+                          .where('idVerificationStatus', isEqualTo: 'pending')
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if ((snapshot.data?.docs.length ?? 0) == 0)
+                          return const SizedBox();
+                        return Positioned(
+                            right: 14,
+                            top: 14,
+                            child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                    color: _T.red, shape: BoxShape.circle)));
+                      },
+                    ),
+                  ]);
+                }
+
+                // Support badge
+                if (i == 6) {
+                  return Stack(children: [
+                    tile,
+                    StreamBuilder<QuerySnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('support_tickets')
+                          .where('status', isEqualTo: 'open')
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if ((snapshot.data?.docs.length ?? 0) == 0)
+                          return const SizedBox();
+                        return Positioned(
+                            right: 14,
+                            top: 14,
+                            child: Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                    color: _T.amber, shape: BoxShape.circle)));
+                      },
+                    ),
+                  ]);
+                }
+
+                return tile;
+              }),
+            ),
+          ),
+
+          // Logout
+          Container(
+            width: double.infinity,
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: _T.border)),
+            ),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 20),
+            child: _DrawerTile(
+              icon: Icons.logout_rounded,
+              label: 'Logout',
+              selected: false,
+              onTap: onLogout,
+              isLogout: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DrawerTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool isLogout;
+
+  const _DrawerTile({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.isLogout = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isLogout
+        ? _T.textSecondary
+        : selected
+            ? _T.red
+            : _T.textSecondary;
+    final bg = selected ? _T.red.withOpacity(0.06) : Colors.transparent;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 120),
+        margin: const EdgeInsets.symmetric(vertical: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration:
+            BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+        child: Row(children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 12),
+          Text(label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                color: selected ? _T.textPrimary : _T.textSecondary,
+              )),
+        ]),
+      ),
+    );
+  }
+}
+
+// ─── Stat Card ────────────────────────────────────────────────────────────────
+
+class _StatDef {
+  final String label;
+  final Color color;
+  final Stream<QuerySnapshot> stream;
+  final String Function(AsyncSnapshot<QuerySnapshot>) valueBuilder;
+  const _StatDef(
+      {required this.label,
+      required this.color,
+      required this.stream,
+      required this.valueBuilder});
+}
+
+class _StatCard extends StatelessWidget {
+  final _StatDef def;
+  const _StatCard({required this.def});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _T.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Container(
+                width: 8,
+                height: 8,
+                decoration:
+                    BoxDecoration(color: def.color, shape: BoxShape.circle)),
+            const SizedBox(width: 7),
+            Text(def.label, style: _T.label),
+          ]),
+          const SizedBox(height: 10),
+          StreamBuilder<QuerySnapshot>(
+            stream: def.stream,
+            builder: (context, snap) => Text(def.valueBuilder(snap),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: _T.textPrimary,
+                  letterSpacing: -1,
+                  height: 1,
+                )),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Alert Banner ─────────────────────────────────────────────────────────────
+
+class _AlertBanner extends StatelessWidget {
+  final String message;
+  final VoidCallback onTap;
+  const _AlertBanner({required this.message, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: _T.amber.withOpacity(0.06),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: _T.amber.withOpacity(0.3)),
+      ),
+      child: Row(children: [
+        Icon(Icons.info_outline_rounded, color: _T.amber, size: 15),
+        const SizedBox(width: 9),
+        Expanded(
+            child:
+                Text(message, style: _T.body.copyWith(color: _T.textPrimary))),
+        GestureDetector(
+          onTap: onTap,
+          child: Text('Review →',
+              style: TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.w700, color: _T.amber)),
+        ),
+      ]),
+    );
+  }
+}
+
+// ─── Clean Table ──────────────────────────────────────────────────────────────
+
+class _CleanTable extends StatelessWidget {
+  final List<String> headers;
+  final List<List<String>> rows;
+  final int? statusCol;
+  const _CleanTable(
+      {required this.headers, required this.rows, this.statusCol});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _T.border),
+      ),
+      child: Column(
+        children: [
+          // Header row
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+            child: Row(
+              children: List.generate(headers.length, (i) {
+                if (i == statusCol)
+                  return SizedBox(
+                      width: 88, child: Text(headers[i], style: _T.label));
+                return Expanded(child: Text(headers[i], style: _T.label));
+              }),
+            ),
+          ),
+          Container(height: 1, color: _T.border),
+          ...rows.map((row) => Column(children: [
+                Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                  child: Row(
+                    children: List.generate(row.length, (i) {
+                      if (i == statusCol)
+                        return SizedBox(
+                            width: 88, child: _StatusPill(status: row[i]));
+                      return Expanded(
+                        child: Text(row[i],
+                            style: _T.subhead, overflow: TextOverflow.ellipsis),
+                      );
+                    }),
+                  ),
+                ),
+                Container(height: 1, color: _T.border.withOpacity(0.6)),
+              ])),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Person / User Row ────────────────────────────────────────────────────────
+
+class _PersonRow extends StatelessWidget {
+  final String name, sub, tag, verStatus;
+  final bool isBanned, isActive;
+  final ValueChanged<bool>? onToggleActive;
+  final VoidCallback onBan;
+
+  const _PersonRow({
+    required this.name,
+    required this.sub,
+    required this.tag,
+    required this.verStatus,
+    required this.isBanned,
+    required this.isActive,
+    required this.onToggleActive,
+    required this.onBan,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border:
+            Border.all(color: isBanned ? _T.red.withOpacity(0.3) : _T.border),
+      ),
+      child: Row(
+        children: [
+          _InitialsAvatar(name: name, color: _T.blue),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(name, style: _T.subhead, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text(sub,
+                  style: _T.body.copyWith(fontSize: 12),
+                  overflow: TextOverflow.ellipsis),
+            ],
+          )),
+          const SizedBox(width: 8),
+          _VerIcon(status: verStatus),
+          const SizedBox(width: 8),
+          _Chip(label: tag, color: _T.slate),
+          const SizedBox(width: 12),
+          Switch(
+            value: isActive,
+            activeColor: _T.green,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: onToggleActive,
+          ),
+          const SizedBox(width: 8),
+          _GhostBtn(
+            label: isBanned ? 'Unban' : 'Ban',
+            color: isBanned ? _T.green : _T.red,
+            onTap: onBan,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Driver Row ───────────────────────────────────────────────────────────────
+
+class _DriverRow extends StatelessWidget {
+  final Map<String, dynamic> driver;
+  final bool approved, isBanned, isActive;
+  final VoidCallback onApprove, onBan;
+  final ValueChanged<bool>? onToggleActive;
+
+  const _DriverRow({
+    required this.driver,
+    required this.approved,
+    required this.isBanned,
+    required this.isActive,
+    required this.onApprove,
+    required this.onBan,
+    required this.onToggleActive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border:
+            Border.all(color: isBanned ? _T.red.withOpacity(0.3) : _T.border),
+      ),
+      child: Row(
+        children: [
+          _InitialsAvatar(name: driver['fullName'] ?? 'D', color: _T.red),
+          const SizedBox(width: 12),
+          Expanded(
+              child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(driver['fullName'] ?? 'Unknown',
+                  style: _T.subhead, overflow: TextOverflow.ellipsis),
+              const SizedBox(height: 2),
+              Text(
+                '${driver['plateNumber'] ?? '—'}  ·  ★ ${driver['rating'] ?? 5.0}  ·  ${driver['totalTrips'] ?? 0} trips',
+                style: _T.body.copyWith(fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          )),
+          const SizedBox(width: 8),
+          if (!approved)
+            _GhostBtn(label: 'Approve', color: _T.green, onTap: onApprove)
+          else
+            _Chip(label: 'Approved', color: _T.green),
+          const SizedBox(width: 8),
+          Switch(
+            value: isActive,
+            activeColor: _T.green,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            onChanged: onToggleActive,
+          ),
+          const SizedBox(width: 8),
+          _GhostBtn(
+            label: isBanned ? 'Unban' : 'Ban',
+            color: isBanned ? _T.green : _T.red,
+            onTap: onBan,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Trip Row ─────────────────────────────────────────────────────────────────
+
+class _TripRow extends StatelessWidget {
+  final Map<String, dynamic> trip;
+  final String tripId;
+  const _TripRow({required this.trip, required this.tripId});
+
+  @override
+  Widget build(BuildContext context) {
+    final status = trip['status'] as String? ?? 'unknown';
+    return Container(
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _T.border),
+      ),
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          shape: const Border(),
+          leading: _TripDot(status: status),
+          title: Text(
+            '${trip['pickupLocation']?['name'] ?? '—'} → ${trip['dropoffLocation']?['name'] ?? '—'}',
+            style: _T.subhead,
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Row(children: [
+              _StatusPill(status: status),
+              const SizedBox(width: 8),
+              Text(
+                  '₱${(trip['totalFare'] as num?)?.toStringAsFixed(2) ?? '0.00'}',
+                  style: _T.body.copyWith(fontSize: 12)),
+            ]),
+          ),
+          children: [
+            Container(height: 1, color: _T.border),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _InfoRow('Trip ID', tripId),
+                  _InfoRow('Distance',
+                      '${(trip['distance'] as num?)?.toStringAsFixed(2) ?? '—'} km'),
+                  _InfoRow(
+                      'Duration', '${trip['estimatedDuration'] ?? '—'} mins'),
+                  if (trip['userId'] != null) _InfoRow('User', trip['userId']),
+                  if (trip['driverId'] != null)
+                    _InfoRow('Driver', trip['driverId']),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ─── Support Ticket Card ──────────────────────────────────────────────────────
+
+class _SupportTicketCard extends StatelessWidget {
+  final String ticketId;
+  final Map<String, dynamic> ticket;
+  final VoidCallback? onResolve;
+  const _SupportTicketCard(
+      {required this.ticketId, required this.ticket, this.onResolve});
+
+  Color get _catColor {
+    switch (ticket['category']) {
+      case 'trip':
+        return _T.blue;
+      case 'payment':
+        return _T.green;
+      case 'account':
+        return _T.amber;
+      case 'driver':
+        return _T.red;
+      case 'app':
+        return _T.slate;
+      default:
+        return _T.textTertiary;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDriver = ticket['userType'] == 'driver';
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _T.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            _InitialsAvatar(name: ticket['userName'] ?? 'U', color: _catColor),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(ticket['userName'] ?? 'Unknown', style: _T.subhead),
+                Text(ticket['userEmail'] ?? '',
+                    style: _T.body.copyWith(fontSize: 11)),
+              ],
+            )),
+            _Chip(
+              label: isDriver ? 'Driver' : 'Commuter',
+              color: isDriver ? _T.red : _T.blue,
+            ),
+          ]),
+          const SizedBox(height: 12),
+          Row(children: [
+            _Chip(
+                label: (ticket['category'] as String? ?? 'other').toUpperCase(),
+                color: _catColor),
+          ]),
+          const SizedBox(height: 10),
+          Text(ticket['message'] ?? '', style: _T.body),
+          if (onResolve != null) ...[
+            const SizedBox(height: 14),
+            _GhostBtn(
+                label: 'Mark as Resolved',
+                color: _T.green,
+                onTap: onResolve!,
+                fullWidth: true),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Verification Card ────────────────────────────────────────────────────────
+
+class _VerificationCard extends StatelessWidget {
+  final String userId;
+  final Map<String, dynamic> user;
+  final String status;
+  final Future<void> Function(String, bool) onVerify;
+  final void Function(BuildContext, String) onShowImage;
+  const _VerificationCard({
+    required this.userId,
+    required this.user,
+    required this.status,
+    required this.onVerify,
+    required this.onShowImage,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final idUrl = user['idImageUrl'] as String?;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _T.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            _InitialsAvatar(name: user['fullName'] ?? 'U', color: _T.blue),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(user['fullName'] ?? 'Unknown', style: _T.subhead),
+                Text(user['email'] ?? '',
+                    style: _T.body.copyWith(fontSize: 12)),
+              ],
+            )),
+            _Chip(
+                label: user['userType']?.toString() ?? 'regular',
+                color: _T.slate),
+          ]),
+          const SizedBox(height: 14),
+          if (idUrl != null)
+            GestureDetector(
+              onTap: () => onShowImage(context, idUrl),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(
+                  idUrl,
+                  height: 150,
+                  width: double.infinity,
+                  fit: BoxFit.cover,
+                  loadingBuilder: (ctx, child, progress) {
+                    if (progress == null) return child;
+                    return Container(
+                        height: 150,
+                        color: _T.canvas,
+                        child:
+                            const Center(child: CircularProgressIndicator()));
+                  },
+                  errorBuilder: (ctx, e, s) => Container(
+                      height: 150,
+                      color: _T.canvas,
+                      child: const Center(
+                          child: Icon(Icons.broken_image,
+                              color: _T.textTertiary))),
+                ),
+              ),
+            )
+          else
+            Container(
+                height: 72,
+                decoration: BoxDecoration(
+                    color: _T.canvas, borderRadius: BorderRadius.circular(8)),
+                child: const Center(
+                    child: Text('No ID uploaded',
+                        style:
+                            TextStyle(fontSize: 13, color: _T.textSecondary)))),
+          if (status == 'pending') ...[
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: _GhostBtn(
+                      label: 'Approve',
+                      color: _T.green,
+                      onTap: () => onVerify(userId, true))),
+              const SizedBox(width: 10),
+              Expanded(
+                  child: _GhostBtn(
+                      label: 'Reject',
+                      color: _T.red,
+                      onTap: () => onVerify(userId, false))),
+            ]),
+          ],
+          if (status == 'rejected') ...[
+            const SizedBox(height: 12),
+            _GhostBtn(
+                label: 'Approve Anyway',
+                color: _T.green,
+                onTap: () => onVerify(userId, true),
+                fullWidth: true),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ─── Settings Form ────────────────────────────────────────────────────────────
 
 class _SettingsForm extends StatefulWidget {
-  final double initialBaseFare;
-  final double initialPerKmRate;
+  final double initialBaseFare, initialPerKmRate;
   final Map<String, dynamic>? discounts;
   const _SettingsForm(
       {required this.initialBaseFare,
@@ -1066,42 +1448,40 @@ class _SettingsForm extends StatefulWidget {
 }
 
 class _SettingsFormState extends State<_SettingsForm> {
-  late TextEditingController _baseFareController;
-  late TextEditingController _perKmRateController;
-  bool _saving = false;
-  bool _initialized = false;
+  late TextEditingController _base, _perKm;
+  bool _saving = false, _initialized = false;
 
   @override
   void initState() {
     super.initState();
-    _baseFareController = TextEditingController();
-    _perKmRateController = TextEditingController();
+    _base = TextEditingController();
+    _perKm = TextEditingController();
   }
 
   @override
-  void didUpdateWidget(_SettingsForm oldWidget) {
-    super.didUpdateWidget(oldWidget);
+  void didUpdateWidget(_SettingsForm old) {
+    super.didUpdateWidget(old);
     if (!_initialized && widget.initialBaseFare > 0) {
-      _baseFareController.text = widget.initialBaseFare.toStringAsFixed(2);
-      _perKmRateController.text = widget.initialPerKmRate.toStringAsFixed(2);
+      _base.text = widget.initialBaseFare.toStringAsFixed(2);
+      _perKm.text = widget.initialPerKmRate.toStringAsFixed(2);
       _initialized = true;
     }
   }
 
   @override
   void dispose() {
-    _baseFareController.dispose();
-    _perKmRateController.dispose();
+    _base.dispose();
+    _perKm.dispose();
     super.dispose();
   }
 
-  Future<void> _saveFare() async {
-    final baseFare = double.tryParse(_baseFareController.text);
-    final perKmRate = double.tryParse(_perKmRateController.text);
+  Future<void> _save() async {
+    final baseFare = double.tryParse(_base.text);
+    final perKmRate = double.tryParse(_perKm.text);
     if (baseFare == null || perKmRate == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Please enter valid numbers'),
-          backgroundColor: AppColors.error,
+          content: Text('Enter valid numbers'),
+          backgroundColor: _T.red,
           behavior: SnackBarBehavior.floating));
       return;
     }
@@ -1113,18 +1493,18 @@ class _SettingsFormState extends State<_SettingsForm> {
           .set({
         'baseFare': baseFare,
         'perKmRate': perKmRate,
-        'updatedAt': FieldValue.serverTimestamp()
+        'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Fare rates updated'),
-            backgroundColor: AppColors.success,
+            backgroundColor: _T.green,
             behavior: SnackBarBehavior.floating));
     } catch (e) {
       if (mounted)
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
             content: Text('Error: $e'),
-            backgroundColor: AppColors.error,
+            backgroundColor: _T.red,
             behavior: SnackBarBehavior.floating));
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -1135,74 +1515,60 @@ class _SettingsFormState extends State<_SettingsForm> {
   Widget build(BuildContext context) {
     final discounts = widget.discounts;
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(28),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('FARE',
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-                color: AppColors.mediumGray,
-                letterSpacing: 0.8)),
-        const SizedBox(height: 10),
-        Container(
-          decoration: BoxDecoration(
-              color: AppColors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.black.withOpacity(0.06))),
-          child: Column(children: [
-            _EditableFareRow(
-                label: 'Base Fare',
-                prefix: 'PHP ',
-                controller: _baseFareController,
-                showDivider: true),
-            _EditableFareRow(
-                label: 'Per KM Rate',
-                prefix: 'PHP ',
-                controller: _perKmRateController,
-                showDivider: false),
-          ]),
-        ),
-        const SizedBox(height: 14),
-        _saving
-            ? const Center(child: CircularProgressIndicator())
-            : GestureDetector(
-                onTap: _saveFare,
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                      color: AppColors.secondaryRed,
-                      borderRadius: BorderRadius.circular(10)),
-                  alignment: Alignment.center,
-                  child: const Text('Save Fare Rates',
-                      style: TextStyle(
-                          color: AppColors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700)),
-                ),
-              ),
-        const SizedBox(height: 28),
-        _SettingsSection(title: 'Discounts', items: [
-          _SettingItem(
-              'Student', '${((discounts?['student'] ?? 0.20) * 100).toInt()}%'),
-          _SettingItem(
-              'PWD', '${((discounts?['pwd'] ?? 0.20) * 100).toInt()}%'),
-          _SettingItem(
-              'Senior', '${((discounts?['senior'] ?? 0.20) * 100).toInt()}%'),
-        ]),
-      ]),
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionHeader('Fare Configuration'),
+          const SizedBox(height: 14),
+          _Surface(
+              child: Column(
+            children: [
+              _FareInputRow(
+                  label: 'Base Fare', controller: _base, showDivider: true),
+              _FareInputRow(
+                  label: 'Per KM Rate', controller: _perKm, showDivider: false),
+            ],
+          )),
+          const SizedBox(height: 14),
+          _saving
+              ? const Center(
+                  child: Padding(
+                      padding: EdgeInsets.all(14),
+                      child: CircularProgressIndicator()))
+              : _PrimaryBtn(label: 'Save Fare Rates', onTap: _save),
+          const SizedBox(height: 28),
+          _SectionHeader('Discount Rates'),
+          const SizedBox(height: 14),
+          _Surface(
+              child: Column(
+            children: [
+              _DiscountRow(
+                  label: 'Student',
+                  value: '${((discounts?['student'] ?? 0.20) * 100).toInt()}%',
+                  showDivider: true),
+              _DiscountRow(
+                  label: 'PWD',
+                  value: '${((discounts?['pwd'] ?? 0.20) * 100).toInt()}%',
+                  showDivider: true),
+              _DiscountRow(
+                  label: 'Senior',
+                  value: '${((discounts?['senior'] ?? 0.20) * 100).toInt()}%',
+                  showDivider: false),
+            ],
+          )),
+        ],
+      ),
     );
   }
 }
 
-class _EditableFareRow extends StatelessWidget {
+class _FareInputRow extends StatelessWidget {
   final String label;
-  final String prefix;
   final TextEditingController controller;
   final bool showDivider;
-  const _EditableFareRow(
+  const _FareInputRow(
       {required this.label,
-      required this.prefix,
       required this.controller,
       required this.showDivider});
 
@@ -1212,473 +1578,256 @@ class _EditableFareRow extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Row(children: [
-          Expanded(
-              child: Text(label,
-                  style: const TextStyle(
-                      fontSize: 14, color: AppColors.darkGray))),
+          Expanded(child: Text(label, style: _T.subhead)),
           SizedBox(
-            width: 110,
+            width: 120,
             child: TextField(
               controller: controller,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.darkGray),
+              style: _T.heading.copyWith(fontSize: 14),
               decoration: InputDecoration(
-                  prefixText: prefix,
-                  prefixStyle: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.mediumGray),
-                  border: InputBorder.none,
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 12)),
+                prefixText: '₱ ',
+                prefixStyle: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: _T.textSecondary),
+                border: InputBorder.none,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 13),
+              ),
             ),
           ),
         ]),
       ),
-      if (showDivider)
-        Divider(height: 1, color: Colors.black.withOpacity(0.06)),
+      if (showDivider) Container(height: 1, color: _T.border),
     ]);
   }
 }
 
-// ─── Support Ticket Card ──────────────────────────────────────────────────
-
-class _SupportTicketCard extends StatelessWidget {
-  final String ticketId;
-  final Map<String, dynamic> ticket;
-  final VoidCallback? onResolve;
-  const _SupportTicketCard(
-      {required this.ticketId, required this.ticket, this.onResolve});
-
-  Color get _categoryColor {
-    switch (ticket['category']) {
-      case 'trip':
-        return AppColors.primaryBlue;
-      case 'payment':
-        return AppColors.success;
-      case 'account':
-        return AppColors.warning;
-      case 'driver':
-        return AppColors.secondaryRed;
-      case 'app':
-        return AppColors.info;
-      default:
-        return AppColors.mediumGray;
-    }
-  }
-
-  IconData get _categoryIcon {
-    switch (ticket['category']) {
-      case 'trip':
-        return Icons.route_outlined;
-      case 'payment':
-        return Icons.payments_outlined;
-      case 'account':
-        return Icons.person_outline;
-      case 'driver':
-        return Icons.two_wheeler;
-      case 'app':
-        return Icons.bug_report_outlined;
-      default:
-        return Icons.help_outline;
-    }
-  }
+class _DiscountRow extends StatelessWidget {
+  final String label, value;
+  final bool showDivider;
+  const _DiscountRow(
+      {required this.label, required this.value, required this.showDivider});
 
   @override
   Widget build(BuildContext context) {
-    final isDriver = ticket['userType'] == 'driver';
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black.withOpacity(0.06))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Container(
-              padding: const EdgeInsets.all(8),
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: _T.subhead),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                  color: _categoryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8)),
-              child: Icon(_categoryIcon, size: 16, color: _categoryColor)),
-          const SizedBox(width: 10),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(ticket['userName'] ?? 'Unknown',
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.darkGray)),
-                Text(ticket['userEmail'] ?? '',
-                    style: const TextStyle(
-                        fontSize: 11, color: AppColors.mediumGray)),
-              ])),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-                color: isDriver
-                    ? AppColors.secondaryRed.withOpacity(0.08)
-                    : AppColors.primaryBlue.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(6)),
-            child: Text(isDriver ? 'DRIVER' : 'COMMUTER',
-                style: TextStyle(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                    color: isDriver
-                        ? AppColors.secondaryRed
-                        : AppColors.primaryBlue,
-                    letterSpacing: 0.4)),
-          ),
-        ]),
-        const SizedBox(height: 12),
-        Divider(height: 1, color: Colors.black.withOpacity(0.06)),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          decoration: BoxDecoration(
-              color: _categoryColor.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(6)),
-          child: Text((ticket['category'] as String? ?? 'other').toUpperCase(),
-              style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: _categoryColor,
-                  letterSpacing: 0.5)),
-        ),
-        const SizedBox(height: 10),
-        Text(ticket['message'] ?? '',
-            style: const TextStyle(
-                fontSize: 13, color: AppColors.darkGray, height: 1.5)),
-        if (onResolve != null) ...[
-          const SizedBox(height: 14),
-          GestureDetector(
-            onTap: onResolve,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 11),
-              decoration: BoxDecoration(
-                  color: AppColors.success.withOpacity(0.07),
-                  borderRadius: BorderRadius.circular(9),
-                  border:
-                      Border.all(color: AppColors.success.withOpacity(0.3))),
-              alignment: Alignment.center,
-              child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.check_circle_outline,
-                        size: 15, color: AppColors.success),
-                    SizedBox(width: 6),
-                    Text('Mark as Resolved',
-                        style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.success)),
-                  ]),
+                color: _T.green.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: _T.green.withOpacity(0.2)),
+              ),
+              child: Text(value,
+                  style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: _T.green)),
             ),
-          ),
-        ],
-      ]),
-    );
+          ],
+        ),
+      ),
+      if (showDivider) Container(height: 1, color: _T.border),
+    ]);
   }
 }
 
-// ─── Reusable widgets ─────────────────────────────────────────────────────
+// ─── Shared Primitive Widgets ─────────────────────────────────────────────────
 
-class _NavItem {
-  final IconData icon;
-  final String label;
-  const _NavItem({required this.icon, required this.label});
-}
-
-class _StatCardData {
-  final String label;
-  final Stream<QuerySnapshot> stream;
-  final String Function(AsyncSnapshot<QuerySnapshot>) valueBuilder;
-  final Color accent;
-  const _StatCardData(
-      {required this.label,
-      required this.stream,
-      required this.valueBuilder,
-      required this.accent});
-}
-
-class _StatCard extends StatelessWidget {
-  final String label;
-  final Stream<QuerySnapshot> stream;
-  final String Function(AsyncSnapshot<QuerySnapshot>) valueBuilder;
-  final Color accent;
-  const _StatCard(
-      {required this.label,
-      required this.stream,
-      required this.valueBuilder,
-      required this.accent});
+class _TabBar extends StatelessWidget {
+  final List<String> tabs;
+  const _TabBar({required this.tabs});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black.withOpacity(0.06))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label,
-            style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: AppColors.mediumGray,
-                letterSpacing: 0.4)),
-        const SizedBox(height: 8),
-        StreamBuilder<QuerySnapshot>(
-            stream: stream,
-            builder: (context, snap) => Text(valueBuilder(snap),
-                style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w700, color: accent))),
-      ]),
+      color: _T.surface,
+      child: TabBar(
+        labelColor: _T.red,
+        unselectedLabelColor: _T.textSecondary,
+        indicatorColor: _T.red,
+        indicatorWeight: 2,
+        labelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        unselectedLabelStyle:
+            const TextStyle(fontSize: 13, fontWeight: FontWeight.w400),
+        tabs: tabs.map((t) => Tab(text: t)).toList(),
+      ),
     );
   }
 }
 
-class _AlertBanner extends StatelessWidget {
-  final String message;
+class _Surface extends StatelessWidget {
+  final Widget child;
+  const _Surface({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: _T.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: _T.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String text;
+  const _SectionHeader(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text, style: _T.heading.copyWith(fontSize: 14));
+  }
+}
+
+class _FieldLabel extends StatelessWidget {
+  final String text;
+  const _FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(text,
+        style: _T.label.copyWith(fontSize: 12, color: _T.textSecondary));
+  }
+}
+
+class _CleanField extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  final int maxLines;
+  const _CleanField(
+      {required this.controller, required this.hint, this.maxLines = 1});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      maxLines: maxLines,
+      style: _T.subhead,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: TextStyle(fontSize: 13, color: _T.textTertiary),
+        filled: true,
+        fillColor: _T.canvas,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: _T.border)),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: _T.border)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(8),
+            borderSide: const BorderSide(color: _T.red, width: 1.5)),
+      ),
+    );
+  }
+}
+
+class _PrimaryBtn extends StatelessWidget {
+  final String label;
   final VoidCallback onTap;
-  const _AlertBanner({required this.message, required this.onTap});
+  const _PrimaryBtn({required this.label, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-          color: AppColors.warning.withOpacity(0.07),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.warning.withOpacity(0.35))),
-      child: Row(children: [
-        const Icon(Icons.info_outline, color: AppColors.warning, size: 16),
-        const SizedBox(width: 10),
-        Expanded(
-            child: Text(message,
-                style:
-                    const TextStyle(fontSize: 13, color: AppColors.darkGray))),
-        GestureDetector(
-            onTap: onTap,
-            child: const Text('Review →',
-                style: TextStyle(
-                    color: AppColors.warning,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 13))),
-      ]),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        decoration: BoxDecoration(
+            color: _T.red, borderRadius: BorderRadius.circular(9)),
+        alignment: Alignment.center,
+        child: Text(label,
+            style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Colors.white)),
+      ),
     );
   }
 }
 
-class _MinimalTable extends StatelessWidget {
-  final List<String> headers;
-  final List<List<String>> rows;
-  final int? statusCol;
-  const _MinimalTable(
-      {required this.headers, required this.rows, this.statusCol});
-
-  @override
-  Widget build(BuildContext context) {
-    const double statusWidth = 90;
-    return Container(
-      decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black.withOpacity(0.06))),
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-              children: List.generate(headers.length, (i) {
-            if (i == statusCol)
-              return SizedBox(
-                  width: statusWidth,
-                  child: Text(headers[i].toUpperCase(),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.mediumGray,
-                          letterSpacing: 0.8)));
-            return Expanded(
-                child: Text(headers[i].toUpperCase(),
-                    style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.mediumGray,
-                        letterSpacing: 0.8)));
-          })),
-        ),
-        Divider(height: 1, color: Colors.black.withOpacity(0.06)),
-        ...rows.map((row) => Column(children: [
-              Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                child: Row(
-                    children: List.generate(row.length, (i) {
-                  if (i == statusCol)
-                    return SizedBox(
-                        width: statusWidth,
-                        child: _TripStatusChip(status: row[i]));
-                  return Expanded(
-                      child: Text(row[i],
-                          style: const TextStyle(
-                              fontSize: 13, color: AppColors.darkGray),
-                          overflow: TextOverflow.ellipsis));
-                })),
-              ),
-              Divider(height: 1, color: Colors.black.withOpacity(0.06)),
-            ])),
-      ]),
-    );
-  }
-}
-
-class _VerificationCard extends StatelessWidget {
-  final String userId;
-  final Map<String, dynamic> user;
-  final String status;
-  final Future<void> Function(String, bool) onVerify;
-  final void Function(BuildContext, String) onShowImage;
-  const _VerificationCard(
-      {required this.userId,
-      required this.user,
-      required this.status,
-      required this.onVerify,
-      required this.onShowImage});
-
-  @override
-  Widget build(BuildContext context) {
-    final idImageUrl = user['idImageUrl'] as String?;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.black.withOpacity(0.06))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          _Avatar(name: user['fullName'] ?? 'U'),
-          const SizedBox(width: 12),
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(user['fullName'] ?? 'Unknown',
-                    style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.darkGray)),
-                Text(user['email'] ?? '',
-                    style: const TextStyle(
-                        fontSize: 12, color: AppColors.mediumGray)),
-              ])),
-          _TypeChip(type: user['userType']?.toString() ?? 'regular'),
-        ]),
-        const SizedBox(height: 14),
-        if (idImageUrl != null)
-          GestureDetector(
-            onTap: () => onShowImage(context, idImageUrl),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                idImageUrl,
-                height: 160,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                loadingBuilder: (ctx, child, progress) {
-                  if (progress == null) return child;
-                  return Container(
-                      height: 160,
-                      color: const Color(0xFFF3F3F3),
-                      child: const Center(child: CircularProgressIndicator()));
-                },
-                errorBuilder: (ctx, e, s) => Container(
-                    height: 160,
-                    color: const Color(0xFFF3F3F3),
-                    child: const Center(
-                        child: Icon(Icons.broken_image,
-                            color: AppColors.mediumGray, size: 32))),
-              ),
-            ),
-          )
-        else
-          Container(
-              height: 80,
-              decoration: BoxDecoration(
-                  color: const Color(0xFFF3F3F3),
-                  borderRadius: BorderRadius.circular(10)),
-              child: const Center(
-                  child: Text('No ID uploaded',
-                      style: TextStyle(
-                          fontSize: 13, color: AppColors.mediumGray)))),
-        if (status == 'pending') ...[
-          const SizedBox(height: 14),
-          Row(children: [
-            Expanded(
-                child: _ActionButton(
-                    label: 'Approve',
-                    color: AppColors.success,
-                    onTap: () => onVerify(userId, true))),
-            const SizedBox(width: 10),
-            Expanded(
-                child: _ActionButton(
-                    label: 'Reject',
-                    color: AppColors.error,
-                    outlined: true,
-                    onTap: () => onVerify(userId, false))),
-          ]),
-        ],
-        if (status == 'rejected') ...[
-          const SizedBox(height: 12),
-          _ActionButton(
-              label: 'Approve Anyway',
-              color: AppColors.success,
-              onTap: () => onVerify(userId, true),
-              fullWidth: true),
-        ],
-      ]),
-    );
-  }
-}
-
-class _Avatar extends StatelessWidget {
-  final String name;
-  final Color color;
-  const _Avatar({required this.name, this.color = AppColors.primaryBlue});
-
-  @override
-  Widget build(BuildContext context) {
-    return CircleAvatar(
-        radius: 18,
-        backgroundColor: color.withOpacity(0.10),
-        child: Text(name[0].toUpperCase(),
-            style: TextStyle(
-                color: color, fontSize: 14, fontWeight: FontWeight.w700)));
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
+class _GhostBtn extends StatelessWidget {
   final String label;
   final Color color;
-  const _StatusBadge({required this.label, required this.color});
+  final VoidCallback onTap;
+  final bool fullWidth;
+  const _GhostBtn(
+      {required this.label,
+      required this.color,
+      required this.onTap,
+      this.fullWidth = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: fullWidth ? double.infinity : null,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.06),
+          borderRadius: BorderRadius.circular(7),
+          border: Border.all(color: color.withOpacity(0.25)),
+        ),
+        alignment: Alignment.center,
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w700, color: color)),
+      ),
+    );
+  }
+}
+
+class _IconBtn extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  const _IconBtn({required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+            color: _T.canvas, borderRadius: BorderRadius.circular(7)),
+        child: Icon(icon, size: 15, color: _T.textSecondary),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  final String label;
+  final Color color;
+  const _Chip({required this.label, required this.color});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: color.withOpacity(0.35))),
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: color.withOpacity(0.18)),
+      ),
       child: Text(label.toUpperCase(),
           style: TextStyle(
               fontSize: 10,
@@ -1689,30 +1838,79 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-class _TypeChip extends StatelessWidget {
-  final String type;
-  const _TypeChip({required this.type});
+class _StatusPill extends StatelessWidget {
+  final String status;
+  const _StatusPill({required this.status});
+
+  Color get _color {
+    switch (status) {
+      case 'completed':
+        return _T.green;
+      case 'in_progress':
+        return _T.blue;
+      case 'accepted':
+        return _T.amber;
+      case 'cancelled':
+        return _T.red;
+      case 'verified':
+        return _T.green;
+      case 'rejected':
+        return _T.red;
+      case 'pending':
+        return _T.amber;
+      default:
+        return _T.textTertiary;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
       decoration: BoxDecoration(
-          color: const Color(0xFFF3F3F3),
-          borderRadius: BorderRadius.circular(6)),
-      child: Text(type.toUpperCase(),
-          style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.mediumGray,
-              letterSpacing: 0.5)),
+        color: _color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Text(status,
+          style: TextStyle(
+              fontSize: 11, fontWeight: FontWeight.w600, color: _color)),
     );
   }
 }
 
-class _VerBadge extends StatelessWidget {
+class _TripDot extends StatelessWidget {
   final String status;
-  const _VerBadge({required this.status});
+  const _TripDot({required this.status});
+
+  Color get _color {
+    switch (status) {
+      case 'completed':
+        return _T.green;
+      case 'in_progress':
+        return _T.blue;
+      case 'accepted':
+        return _T.amber;
+      case 'cancelled':
+        return _T.red;
+      default:
+        return _T.textTertiary;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 9,
+      height: 9,
+      margin: const EdgeInsets.only(top: 2),
+      decoration: BoxDecoration(color: _color, shape: BoxShape.circle),
+    );
+  }
+}
+
+class _VerIcon extends StatelessWidget {
+  final String status;
+  const _VerIcon({required this.status});
 
   @override
   Widget build(BuildContext context) {
@@ -1720,130 +1918,49 @@ class _VerBadge extends StatelessWidget {
     IconData icon;
     switch (status) {
       case 'verified':
-        color = AppColors.success;
+        color = _T.green;
         icon = Icons.verified_outlined;
         break;
       case 'rejected':
-        color = AppColors.error;
+        color = _T.red;
         icon = Icons.cancel_outlined;
         break;
       case 'pending':
-        color = AppColors.warning;
+        color = _T.amber;
         icon = Icons.hourglass_empty;
         break;
       default:
-        color = AppColors.mediumGray;
+        color = _T.textTertiary;
         icon = Icons.remove;
     }
-    return Icon(icon, size: 18, color: color);
+    return Icon(icon, size: 17, color: color);
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  final String label;
+class _InitialsAvatar extends StatelessWidget {
+  final String name;
   final Color color;
-  final VoidCallback onTap;
-  final bool outlined;
-  final bool fullWidth;
-  const _ActionButton(
-      {required this.label,
-      required this.color,
-      required this.onTap,
-      this.outlined = false,
-      this.fullWidth = false});
+  const _InitialsAvatar({required this.name, required this.color});
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: fullWidth ? double.infinity : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-        decoration: BoxDecoration(
-            color: outlined ? Colors.transparent : color,
-            borderRadius: BorderRadius.circular(9),
-            border: outlined ? Border.all(color: color) : null),
-        alignment: Alignment.center,
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: outlined ? color : AppColors.white)),
-      ),
-    );
-  }
-}
-
-class _TripStatusDot extends StatelessWidget {
-  final String? status;
-  const _TripStatusDot({this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    Color color;
-    switch (status) {
-      case 'completed':
-        color = AppColors.success;
-        break;
-      case 'in_progress':
-        color = AppColors.info;
-        break;
-      case 'accepted':
-        color = AppColors.warning;
-        break;
-      case 'cancelled':
-        color = AppColors.error;
-        break;
-      default:
-        color = AppColors.mediumGray;
-    }
     return Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle));
-  }
-}
-
-class _TripStatusChip extends StatelessWidget {
-  final String status;
-  const _TripStatusChip({required this.status});
-
-  @override
-  Widget build(BuildContext context) {
-    Color color;
-    switch (status) {
-      case 'completed':
-        color = AppColors.success;
-        break;
-      case 'in_progress':
-        color = AppColors.info;
-        break;
-      case 'cancelled':
-        color = AppColors.error;
-        break;
-      default:
-        color = AppColors.mediumGray;
-    }
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      width: 36,
+      height: 36,
       decoration: BoxDecoration(
-          color: color.withOpacity(0.08),
-          borderRadius: BorderRadius.circular(6)),
-      child: Text(status,
-          textAlign: TextAlign.center,
+        color: color.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      alignment: Alignment.center,
+      child: Text(name[0].toUpperCase(),
           style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: color,
-              letterSpacing: 0.3)),
+              fontSize: 14, fontWeight: FontWeight.w800, color: color)),
     );
   }
 }
 
 class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
+  final String label, value;
   const _InfoRow(this.label, this.value);
 
   @override
@@ -1852,70 +1969,47 @@ class _InfoRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(children: [
         SizedBox(
-            width: 90,
-            child: Text(label,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.mediumGray))),
-        Expanded(
-            child: Text(value,
-                style:
-                    const TextStyle(fontSize: 12, color: AppColors.darkGray))),
+            width: 80,
+            child: Text(label, style: _T.label.copyWith(fontSize: 11))),
+        Expanded(child: Text(value, style: _T.mono)),
       ]),
     );
   }
 }
 
-class _SettingsSection extends StatelessWidget {
-  final String title;
-  final List<_SettingItem> items;
-  const _SettingsSection({required this.title, required this.items});
+class _Loader extends StatelessWidget {
+  const _Loader();
 
   @override
   Widget build(BuildContext context) {
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title.toUpperCase(),
-          style: const TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: AppColors.mediumGray,
-              letterSpacing: 0.8)),
-      const SizedBox(height: 10),
-      Container(
-        decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.black.withOpacity(0.06))),
-        child: Column(
-            children: items
-                .map((item) => Column(children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 14),
-                        child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(item.label,
-                                  style: const TextStyle(
-                                      fontSize: 14, color: AppColors.darkGray)),
-                              Text(item.value,
-                                  style: const TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.darkGray)),
-                            ]),
-                      ),
-                      if (item != items.last)
-                        Divider(
-                            height: 1, color: Colors.black.withOpacity(0.06)),
-                    ]))
-                .toList()),
-      ),
-    ]);
+    return const Center(
+        child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2, color: _T.red)));
   }
 }
 
-class _SettingItem {
+Widget _EmptyState(String msg, {bool isError = false}) {
+  return Center(
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(isError ? Icons.error_outline : Icons.inbox_outlined,
+            size: 28, color: isError ? _T.red : _T.textTertiary),
+        const SizedBox(height: 8),
+        Text(msg,
+            style: TextStyle(
+                fontSize: 13, color: isError ? _T.red : _T.textSecondary)),
+      ],
+    ),
+  );
+}
+
+// ─── Nav Item ─────────────────────────────────────────────────────────────────
+
+class _NavItem {
+  final IconData icon;
   final String label;
-  final String value;
-  const _SettingItem(this.label, this.value);
+  const _NavItem({required this.icon, required this.label});
 }

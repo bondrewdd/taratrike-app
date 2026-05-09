@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -23,19 +24,48 @@ class _DriverDashboardState extends State<DriverDashboard> {
 
   // ── Audio ──────────────────────────────────────────────────────────────
   final AudioPlayer _audioPlayer = AudioPlayer();
-
-  // Track known request IDs so we only horn on truly NEW ones
   final Set<String> _knownTripIds = {};
   bool _isFirstLoad = true;
+
+  // ── Carousel ────────────────────────────────────────────────────────────
+  final PageController _carouselController = PageController();
+  int _currentCarouselPage = 0;
+  Timer? _carouselTimer;
+
+  // Image slides (index 1 onward; index 0 is bulletin)
+  static const _imageSlides = [
+    'assets/images/carousel_1.png',
+    'assets/images/image_1.png',
+    'assets/images/image_2.png',
+    'assets/images/carousel_4.png',
+  ];
+
+  // total = 1 bulletin + image slides
+  int get _totalSlides => 1 + _imageSlides.length;
 
   @override
   void initState() {
     super.initState();
     _loadDriverData();
+    _startCarouselTimer();
+  }
+
+  void _startCarouselTimer() {
+    _carouselTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted) return;
+      final next = (_currentCarouselPage + 1) % _totalSlides;
+      _carouselController.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+    });
   }
 
   @override
   void dispose() {
+    _carouselTimer?.cancel();
+    _carouselController.dispose();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -85,10 +115,12 @@ class _DriverDashboardState extends State<DriverDashboard> {
       setState(() => _isAvailable = newStatus);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(newStatus ? 'You are now available' : 'You are now offline'),
+          content:
+              Text(newStatus ? 'You are now available' : 'You are now offline'),
           backgroundColor: newStatus ? AppColors.success : AppColors.mediumGray,
           behavior: SnackBarBehavior.floating,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         ));
       }
     } catch (e) {
@@ -127,16 +159,198 @@ class _DriverDashboardState extends State<DriverDashboard> {
       appBar: _buildAppBar(),
       drawer: _buildDrawer(),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 68, 20, 32),
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildSummaryCard(),
-            const SizedBox(height: 16),
-            _buildAvailabilityToggle(),
-            const SizedBox(height: 24),
-            _buildIncomingRequests(),
+            _buildCarousel(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _buildSummaryCard(),
+                  const SizedBox(height: 16),
+                  _buildAvailabilityToggle(),
+                  const SizedBox(height: 24),
+                  _buildIncomingRequests(),
+                ],
+              ),
+            ),
           ],
+        ),
+      ),
+    );
+  }
+
+  // ── Carousel ─────────────────────────────────────────────────────────────
+  Widget _buildCarousel() {
+    return Column(
+      children: [
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 148,
+          child: PageView.builder(
+            controller: _carouselController,
+            itemCount: _totalSlides,
+            onPageChanged: (index) =>
+                setState(() => _currentCarouselPage = index),
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: EdgeInsets.only(
+                  left: index == 0 ? 20 : 8,
+                  right: index == _totalSlides - 1 ? 20 : 8,
+                ),
+                child: index == 0
+                    ? _buildBulletinCard()
+                    : _buildImageCard(_imageSlides[index - 1]),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(_totalSlides, (index) {
+            final isActive = index == _currentCarouselPage;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: isActive ? 20 : 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: isActive
+                    ? AppColors.primaryBlue
+                    : AppColors.mediumGray.withOpacity(0.35),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            );
+          }),
+        ),
+      ],
+    );
+  }
+
+  // ── Bulletin card (index 0) — reads from Firestore ───────────────────────
+  Widget _buildBulletinCard() {
+    return StreamBuilder<DocumentSnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('announcements')
+          .doc('bulletin')
+          .snapshots(),
+      builder: (context, snapshot) {
+        final data = snapshot.data?.data() as Map<String, dynamic>?;
+        final title = data?['title'] as String? ?? 'Announcements';
+        final body =
+            data?['body'] as String? ?? 'Wala pang abiso mula sa admin.';
+        final updatedAt = data?['updatedAt'] as Timestamp?;
+
+        return Container(
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.primaryBlue.withOpacity(0.2)),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.primaryBlue.withOpacity(0.06),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryBlue.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(children: [
+                    const Icon(Icons.campaign_rounded,
+                        size: 12, color: AppColors.primaryBlue),
+                    const SizedBox(width: 5),
+                    const Text('BULLETIN',
+                        style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primaryBlue,
+                            letterSpacing: 0.8)),
+                  ]),
+                ),
+                const Spacer(),
+                if (updatedAt != null)
+                  Text(
+                    _formatDate(updatedAt.toDate()),
+                    style: const TextStyle(
+                        fontSize: 11, color: AppColors.mediumGray),
+                  ),
+              ]),
+              const SizedBox(height: 8),
+              Text(
+                title,
+                style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.darkGray),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                body,
+                style: const TextStyle(
+                    fontSize: 12, color: AppColors.mediumGray, height: 1.4),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec'
+    ];
+    return '${months[date.month - 1]} ${date.day}';
+  }
+
+  // ── Image card ────────────────────────────────────────────────────────────
+  Widget _buildImageCard(String imagePath) {
+    return SizedBox.expand(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Image.asset(
+          imagePath,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          errorBuilder: (context, error, stackTrace) => Container(
+            color: AppColors.primaryBlue.withOpacity(0.1),
+            child: const Center(
+              child: Icon(Icons.image_outlined,
+                  size: 40, color: AppColors.mediumGray),
+            ),
+          ),
         ),
       ),
     );
@@ -152,11 +366,14 @@ class _DriverDashboardState extends State<DriverDashboard> {
       title: Row(
         children: [
           Text('TaraTrike',
-              style: AppTheme.brandingFont(fontSize: 22, color: AppColors.primaryBlue)),
+              style: AppTheme.brandingFont(
+                  fontSize: 22, color: AppColors.primaryBlue)),
           const Spacer(),
           Text(_driverData?['fullName'] ?? 'Driver',
               style: const TextStyle(
-                  fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.darkGray)),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.darkGray)),
         ],
       ),
     );
@@ -224,8 +441,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
               label: 'Mga Biyahe',
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const DriverTripHistoryScreen()));
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const DriverTripHistoryScreen()));
               },
             ),
             _drawerTile(
@@ -233,8 +452,10 @@ class _DriverDashboardState extends State<DriverDashboard> {
               label: 'Kita',
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const DriverEarningsScreen()));
+                Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const DriverEarningsScreen()));
               },
             ),
             _drawerTile(
@@ -245,7 +466,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const SupportScreen(userType: 'driver')));
+                        builder: (_) =>
+                            const SupportScreen(userType: 'driver')));
               },
             ),
             const Spacer(),
@@ -323,7 +545,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     final date = (createdAt as Timestamp).toDate();
                     if (date.isAfter(startOfDay)) {
                       todayCount++;
-                      totalEarnings += (trip['totalFare'] as num?)?.toDouble() ?? 0.0;
+                      totalEarnings +=
+                          (trip['totalFare'] as num?)?.toDouble() ?? 0.0;
                     }
                   }
                 }
@@ -334,8 +557,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const Text('Kita',
-                          style:
-                              TextStyle(fontSize: 12, color: AppColors.mediumGray)),
+                          style: TextStyle(
+                              fontSize: 12, color: AppColors.mediumGray)),
                       const SizedBox(height: 4),
                       Text('PHP ${totalEarnings.toStringAsFixed(2)}',
                           style: const TextStyle(
@@ -346,14 +569,16 @@ class _DriverDashboardState extends State<DriverDashboard> {
                   ),
                 ),
                 Container(
-                    width: 1, height: 40, color: Colors.black.withOpacity(0.08)),
+                    width: 1,
+                    height: 40,
+                    color: Colors.black.withOpacity(0.08)),
                 const SizedBox(width: 20),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text('Biyahe',
-                        style:
-                            TextStyle(fontSize: 12, color: AppColors.mediumGray)),
+                        style: TextStyle(
+                            fontSize: 12, color: AppColors.mediumGray)),
                     const SizedBox(height: 4),
                     Text('$todayCount',
                         style: const TextStyle(
@@ -369,7 +594,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
           const Divider(height: 1),
           const SizedBox(height: 14),
           Row(children: [
-            const Icon(Icons.star_rounded, size: 16, color: AppColors.accentYellow),
+            const Icon(Icons.star_rounded,
+                size: 16, color: AppColors.accentYellow),
             const SizedBox(width: 6),
             Text('Rating: ${_driverData?['rating'] ?? 5.0}',
                 style: const TextStyle(
@@ -378,7 +604,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     color: AppColors.darkGray)),
             const Spacer(),
             Text('${_driverData?['totalTrips'] ?? 0} na biyahe',
-                style: const TextStyle(fontSize: 13, color: AppColors.mediumGray)),
+                style:
+                    const TextStyle(fontSize: 13, color: AppColors.mediumGray)),
           ]),
         ],
       ),
@@ -413,7 +640,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
               style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
-                  color: _isAvailable ? AppColors.success : AppColors.mediumGray,
+                  color:
+                      _isAvailable ? AppColors.success : AppColors.mediumGray,
                   letterSpacing: 0.5),
             ),
           ],
@@ -435,7 +663,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('Mga papapasok na request',
+        const Text('Mga Pasahero',
             style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -462,7 +690,6 @@ class _DriverDashboardState extends State<DriverDashboard> {
             }
 
             if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-              // Reset tracking when list is empty
               _knownTripIds.clear();
               _isFirstLoad = true;
               return Container(
@@ -477,8 +704,8 @@ class _DriverDashboardState extends State<DriverDashboard> {
                         size: 36, color: AppColors.mediumGray),
                     SizedBox(height: 10),
                     Text('wala pang pasahero',
-                        style:
-                            TextStyle(fontSize: 14, color: AppColors.mediumGray)),
+                        style: TextStyle(
+                            fontSize: 14, color: AppColors.mediumGray)),
                   ]),
                 ),
               );
@@ -492,9 +719,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
               return (bTime as Timestamp).compareTo(aTime as Timestamp);
             });
 
-            // ── Detect new trips and play horn ──────────────────────
             if (_isFirstLoad) {
-              // First load: silently record existing IDs, no horn
               for (final doc in docs) {
                 _knownTripIds.add(doc.id);
               }
@@ -567,10 +792,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
                     fontWeight: FontWeight.w800,
                     color: AppColors.darkGray)),
           ]),
-
           const SizedBox(height: 14),
-
-          // ── Commuter info with rating ─────────────────────────────
           if (userId != null)
             FutureBuilder<DocumentSnapshot>(
               future: FirebaseFirestore.instance
@@ -665,14 +887,13 @@ class _DriverDashboardState extends State<DriverDashboard> {
                 );
               },
             ),
-
           const SizedBox(height: 14),
-
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Column(children: [
-                const Icon(Icons.trip_origin, size: 14, color: AppColors.success),
+                const Icon(Icons.trip_origin,
+                    size: 14, color: AppColors.success),
                 Container(
                     width: 1.5,
                     height: 24,
@@ -777,10 +998,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user == null) return;
-      await FirebaseFirestore.instance
-          .collection('trips')
-          .doc(tripId)
-          .update({
+      await FirebaseFirestore.instance.collection('trips').doc(tripId).update({
         'driverId': user.uid,
         'status': 'accepted',
         'acceptedAt': FieldValue.serverTimestamp(),
@@ -809,8 +1027,7 @@ class _DriverDashboardState extends State<DriverDashboard> {
   Future<void> _declineTrip(String tripId) async {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Trip declined'),
-          behavior: SnackBarBehavior.floating));
+          content: Text('Trip declined'), behavior: SnackBarBehavior.floating));
     }
   }
 }

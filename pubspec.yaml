@@ -48,5 +48,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/tlogo.png
-    - assets/sounds/horn.wav
+    - assets/images/
+    - assets/sounds/
